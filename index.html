@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JD Super App - Full System Demo</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f5f5f5;
+  margin: 0;
+  padding: 0;
+  text-align: center;
+}
+header {
+  background-color: #0066cc;
+  color: white;
+  padding: 20px;
+  font-size: 28px;
+  font-weight: bold;
+}
+main {
+  padding: 20px;
+  max-width: 900px;
+  margin: auto;
+}
+button {
+  padding: 12px 24px;
+  margin: 10px;
+  font-size: 16px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  background-color: #00cc66;
+  color: white;
+}
+button:hover { background-color: #00994d; }
+.card {
+  background: white;
+  margin: 15px 0;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+  text-align: left;
+}
+input, textarea {
+  width: 80%;
+  padding: 10px;
+  margin: 10px 0;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+  font-size: 16px;
+}
+footer {
+  margin-top: 40px;
+  color: #777;
+  font-size: 14px;
+}
+</style>
+</head>
+<body>
+
+<header>📚 JD Super App - Full Demo</header>
+
+<main>
+  <!-- MCQ Section -->
+  <h2>MCQ Exam</h2>
+  <button onclick="loadMCQ()">Generate MCQ Test</button>
+  <div id="mcq-container"></div>
+
+  <!-- AI Tutor Section -->
+  <h2>AI Tutor</h2>
+  <input type="text" id="ai-query" placeholder="Ask your question here">
+  <button onclick="askAI()">Ask AI Tutor</button>
+  <div id="ai-response" class="card" style="display:none;"></div>
+
+  <!-- Leaderboard Section -->
+  <h2>Leaderboard</h2>
+  <button onclick="loadLeaderboard()">Show Leaderboard</button>
+  <div id="leaderboard-container" class="card"></div>
+</main>
+
+<footer>JD Super App Demo | All Rights Reserved</footer>
+
+<script>
+// Replace these with your live backend URLs
+const BACKEND_URL = "https://your-backend-url.onrender.com";
+
+// ------------------ MCQ ------------------
+async function loadMCQ() {
+  const container = document.getElementById("mcq-container");
+  container.innerHTML = "<p>Loading questions...</p>";
+  try {
+    const res = await fetch(`${BACKEND_URL}/exam/create`, {method: "POST"});
+    const data = await res.json();
+    if (!data || data.length === 0) {
+      container.innerHTML = "<p>No questions found.</p>";
+      return;
+    }
+    let html = "";
+    data.forEach((q,i)=>{
+      html += `<div class="card">
+        <p><b>Q${i+1}: ${q.question}</b></p>
+        <p>Options: ${q.options.join(", ")}</p>
+      </div>`;
+    });
+    container.innerHTML = html;
+
+    // Simulate leaderboard update
+    const leaderboard = JSON.parse(localStorage.getItem("leaderboard") || "[]");
+    leaderboard.push({name: "Student1", score: Math.floor(Math.random()*30+1)});
+    localStorage.setItem("leaderboard", JSON.stringify(leaderboard));
+
+  } catch(err){
+    container.innerHTML = "<p style='color:red;'>Failed to load MCQ!</p>";
+    console.error(err);
+  }
+}
+
+// ------------------ AI Tutor ------------------
+async function askAI() {
+  const query = document.getElementById("ai-query").value.trim();
+  const responseDiv = document.getElementById("ai-response");
+  if (!query) { alert("Please type a question"); return; }
+  responseDiv.style.display = "block";
+  responseDiv.innerHTML = "<p>Thinking...</p>";
+
+  try {
+    const res = await fetch(`${BACKEND_URL}/ai/ask`, {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({query})
+    });
+    const data = await res.json();
+    responseDiv.innerHTML = `<p>${data.reply}</p>`;
+  } catch(err){
+    responseDiv.innerHTML = "<p style='color:red;'>Failed to contact AI Tutor</p>";
+    console.error(err);
+  }
+}
+
+// ------------------ Leaderboard ------------------
+function loadLeaderboard() {
+  const container = document.getElementById("leaderboard-container");
+  const leaderboard = JSON.parse(localStorage.getItem("leaderboard") || "[]");
+  if (leaderboard.length === 0) { container.innerHTML = "<p>No scores yet.</p>"; return; }
+
+  leaderboard.sort((a,b)=>b.score-a.score);
+  let html = "<ol>";
+  leaderboard.forEach(item=>{
+    html += `<li>${item.name} - ${item.score} marks</li>`;
+  });
+  html += "</ol>";
+  container.innerHTML = html;
+}
+</script>
+
+</body>
+</html>
